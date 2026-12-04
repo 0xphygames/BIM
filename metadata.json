@@ -1,0 +1,6 @@
+{
+  "name": "TQS → CYPECAD IFC Converter",
+  "description": "Sistema de análise, reconstrução paramétrica (B-Rep para SweptSolid) e conversão não-destrutiva de arquivos IFC padrão TQS para importação automática no CYPECAD.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
