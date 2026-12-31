@@ -15,6 +15,7 @@ import {
   Table2,
 } from 'lucide-react';
 import { DEFAULT_CONVERSION_OPTIONS, runTqsToCypecadPipeline } from '@/lib/ifc/pipeline';
+import { setLoadedModel } from '@/lib/ifc/loaded-model-store';
 import {
   ConversionOptions,
   ConversionResult,
@@ -48,6 +49,18 @@ export function ConverterWorkspace() {
       setTimeout(() => {
         try {
           const converted = runTqsToCypecadPipeline(content, name, opts);
+          setLoadedModel({
+            fileName: name,
+            content,
+            summary: {
+              totalElements: converted.report.totalElements,
+              pillars: converted.report.countsByRole.COLUMN ?? 0,
+              beams: converted.report.countsByRole.BEAM ?? 0,
+              slabs: converted.report.countsByRole.SLAB ?? 0,
+              compatibilityAfterPercent: converted.report.compatibilityAfterPercent,
+              maxBBoxDeltaMm: converted.report.maxBBoxDeltaMm,
+            },
+          });
           setRawIfc(content);
           setFileName(name);
           setResult(converted);
