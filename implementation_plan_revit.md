@@ -154,6 +154,42 @@ Perguntas para o usuário antes de E1:
 - Qual arquivo foi importado (IFC4 `_REVIT_D1D2` ou IFC2X3 `_REVIT_IFC2X3_D1D2`)?
 - Se possível, o log de importação e um print da árvore de elementos.
 
+## Ciclo 6 — CYPE 3D → Revit com perfis nativos (AGUARDANDO APROVAÇÃO)
+
+Arquivo: `C:\Users\Philipy\Documents\Projetos\Eng Nélio\garagem\Estrutura.ifc` (confirmado pelo usuário como exportado pelo CYPE 3D).
+
+Fatos verificados (leitura somente):
+- IFC4. 151 `IfcBeam` e 39 `IfcColumn`, todos físicos (`SweptSolid`).
+- Perfis: `2xC150X60X20X3.75([])` (108 vigas e 28 pilares) como `IfcCompositeProfileDef` de dois `IfcArbitraryClosedProfileDef`; perfis W como `IfcIShapeProfileDef` com dimensões reais (ex.: `W 250 x 38.5`: largura 0,147 m, altura 0,262 m, alma 0,0066 m, mesa 0,0112 m, raio 0,0098 m).
+- Nenhum `IfcStructuralCurveMember`, `IfcStructuralAnalysisModel` ou `IfcStructuralPointConnection`. O modelo analítico não está no IFC.
+
+Implicações:
+- Os W têm dimensões explícitas, então podem ser mapeados para famílias de perfil W no Revit. Não testado.
+- O 2xC é composto e não tem família padrão. Precisa de família customizada ou de outra solução.
+- O M4 do roadmap (CYPE 3D analítico) não pode ser testado com este arquivo, porque ele não tem o modelo analítico.
+
+Caminhos:
+- **A (vendor):** plugin Open BIM Revit da CYPE, que cria elementos nativos a partir de IFC estrutural. Testar primeiro com este arquivo no Revit (com o template estrutural).
+- **B (nosso conversor):** gerar IFC de Revit com mapeamento de perfil por seção (W → I-shape, 2xC → composto). Só faz sentido se A não atender. Exige teste de importação no Revit, como o E1.
+- **C (API do Revit/pyRevit):** criar famílias de perfil e colocar as barras. Maior esforço, exige Revit instalado com a versão alvo.
+
+### Plano do caminho B (escolhido pelo usuário; AGUARDANDO APROVAÇÃO DESTE PLANO)
+
+1. **Adaptador de origem CYPE 3D (IFC4):** ler `IfcBeam`/`IfcColumn` com perfil nomeado, usando o parser existente em `tqs_cypecad_web/lib/ifc`. Não criar modelo analítico (regra do EPIC).
+2. **Mapeamento de perfil:**
+   - W → `IfcIShapeProfileDef` com as dimensões do IFC (sem recalcular).
+   - 2xC → `IfcCompositeProfileDef` mantido como está, ou convertido em perfil arbitrário com o nome original. A escolha depende do teste E2. Não converter em retângulo (perde geometria).
+   - Perfil sem dimensão explícita → não converte, marca como pendente.
+3. **Saída IFC4:** `IfcBeam`/`IfcColumn` com `PredefinedType`, `ObjectType` no padrão `Família:Tipo`, `IfcBeamType`/`IfcColumnType` ligados por `IfcRelDefinesByType`, Psets de referência, `Tag`. GlobalIds preservados. Original somente leitura.
+4. **Testes (regras do projeto):** caso normal (W e 2xC), dado ausente (perfil sem dimensão), unidade diferente, negativo (perfil não aço), regressão com `Estrutura.ifc` (hash SHA-256 registrado).
+5. **Teste E2 no Revit (manual):** um arquivo com 1 W viga, 1 2xC viga, 1 W pilar, 1 2xC pilar. Verificar categoria (Structural Framing/Column) e se o perfil aparece com a seção correta.
+6. **Conversão completa** só depois do E2 aprovado.
+
+Limites já conhecidos: o resultado no Revit não é validado até o teste E2; o 2xC pode não ter família nativa; nenhuma informação analítica é gerada.
+
+Pendente de verificação pelo usuário:
+- Opção de exportação do CYPE 3D que inclui o modelo analítico (IFC). Se existir, o M4 pode ser testado com ela.
+
 ## Fora do escopo agora
 
 - Alterar código do conversor ou da interface (depende de aprovação e do resultado da fase 2).
