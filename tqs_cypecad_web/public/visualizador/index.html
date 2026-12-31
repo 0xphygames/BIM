@@ -121,10 +121,27 @@ function fitCamera(box) {
 }
 
 async function loadIfc(file) {
-  await ifcReady;
   statusEl.textContent = 'Lendo ' + file.name + '...';
-  clearModel();
   const data = await readFile(file);
+  await loadIfcBytes(file.name, data);
+}
+
+// Modelo enviado pela página do conversor (mesma origem): texto STEP/IFC já lido pelo conversor.
+window.addEventListener('message', async (ev) => {
+  if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== 'ifc-load') return;
+  try {
+    const data = new TextEncoder().encode(ev.data.content);
+    await loadIfcBytes(ev.data.name, data);
+  } catch (e) {
+    statusEl.textContent = 'Erro ao ler o IFC do conversor: ' + (e && e.message ? e.message : e);
+    console.error(e);
+  }
+});
+
+async function loadIfcBytes(name, data) {
+  await ifcReady;
+  statusEl.textContent = 'Carregando ' + name + '...';
+  clearModel();
   const modelID = ifcApi.OpenModel(data, { COORDINATE_TO_ORIGIN: true });
   const counts = new Map();
   const box = new THREE.Box3();
@@ -203,7 +220,7 @@ async function loadIfc(file) {
 
   if (!box.isEmpty()) fitCamera(box);
   modelGroup.position.set(0, 0, 0);
-  statusEl.textContent = `${file.name}: ${meshes} malhas, ${counts.size} classes. Clique em um elemento para ver os dados.`;
+  statusEl.textContent = `${name}: ${meshes} malhas, ${counts.size} classes. Clique em um elemento para ver os dados.`;
   ifcApi.CloseModel(modelID);
 }
 
