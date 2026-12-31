@@ -1,7 +1,28 @@
+# Dependencies & builds
 node_modules/
 .next/
-coverage/
-.DS_Store
-*.log
-.env*
+dist/
+out/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Environment & secrets
+.env
+.env.*
 !.env.example
+
+# Archives & large binary/CAD/IFC samples
+*.zip
+*.rar
+*.rvt
+*.DAT
+*.RES
+*.TMP
+*.c3e
+*.ifc
+
+# OS & IDE
+.DS_Store
+Thumbs.db

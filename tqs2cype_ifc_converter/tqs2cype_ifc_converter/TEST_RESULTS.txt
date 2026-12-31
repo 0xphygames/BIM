@@ -1,0 +1,8 @@
+Testes executados no ambiente de construção:
+
+- 8 testes aprovados.
+- 1 teste de integração IFC ignorado automaticamente porque IfcOpenShell não está instalado neste ambiente.
+- Compilação sintática de src/ e tests/: aprovada.
+- config/mapping.example.json: JSON válido.
+
+Importante: os testes geométricos M2 usam malhas sintéticas. O teste de integração de leitura/escrita IFC e a validação no CYPECAD devem ser executados no Windows do usuário após instalar IfcOpenShell e usando o IFC TQS real.

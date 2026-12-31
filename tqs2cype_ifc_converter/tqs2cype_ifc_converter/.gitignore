@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.ifc
+*.ifczip
+*.ifczip
+*.json.tmp
+*.ifc.tmp
+reports/

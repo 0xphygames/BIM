@@ -1,0 +1,6 @@
+{
+  "summary": "Esclarecimento técnico sobre os prints do CYPECAD (ausência nativa de etapa Vigas no assistente IFC) e plano v4 para emitir IfcMaterialLayerSetUsage com espessura real das lajes (corrigindo Espessura 0.00 na etapa Lajes).",
+  "updatedAt": "2026-12-04T03:08:01.419565816Z",
+  "requestFeedback": true,
+  "userFacing": true
+}

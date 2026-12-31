@@ -1,0 +1,46 @@
+{
+  "element_overrides": {
+    "REPLACE_WITH_SOURCE_GLOBALID_COLUMN": {
+      "target_ifc_class": "IfcColumn",
+      "predefined_type": null,
+      "notes": "Classificação confirmada manualmente após inspeção do modelo."
+    },
+    "REPLACE_WITH_SOURCE_GLOBALID_PAD_FOOTING": {
+      "target_ifc_class": "IfcFooting",
+      "predefined_type": "PAD_FOOTING",
+      "notes": "Sapata isolada confirmada manualmente."
+    }
+  },
+  "rules": [
+    {
+      "ifc_class": "IfcBuildingElementProxy",
+      "regex": "\\bPILAR\\b|\\bCOLUNA\\b",
+      "target_ifc_class": "IfcColumn",
+      "confidence": 0.98,
+      "reason": "Convenção de nomenclatura confirmada para este projeto."
+    },
+    {
+      "ifc_class": "IfcBuildingElementProxy",
+      "regex": "\\bLAJE\\b|\\bSLAB\\b",
+      "target_ifc_class": "IfcSlab",
+      "confidence": 0.98,
+      "reason": "Convenção de nomenclatura confirmada para este projeto."
+    },
+    {
+      "ifc_class": "IfcBuildingElementProxy",
+      "regex": "\\bSAPATA\\b|\\bPAD FOOTING\\b",
+      "target_ifc_class": "IfcFooting",
+      "predefined_type": "PAD_FOOTING",
+      "confidence": 0.98,
+      "reason": "Convenção de nomenclatura confirmada para este projeto."
+    },
+    {
+      "ifc_class": "IfcBuildingElementProxy",
+      "regex": "\\bVIGA DE FUNDAÇÃO\\b|\\bBALDRAME\\b",
+      "target_ifc_class": "IfcFooting",
+      "predefined_type": "FOOTING_BEAM",
+      "confidence": 0.97,
+      "reason": "Viga de fundação confirmada; revisar relação com sapatas."
+    }
+  ]
+}

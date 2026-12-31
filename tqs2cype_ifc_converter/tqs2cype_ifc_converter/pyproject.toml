@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tqs2cype-ifc-converter"
+version = "0.1.0"
+description = "Conservative IFC normalizer for TQS exports targeting CYPECAD automatic IFC import"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "ifcopenshell>=0.8.5",
+  "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.0"]
+
+[project.scripts]
+tqs2cype = "tqs2cype.cli:main"
+structural-mapping = "structural_mapping.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
