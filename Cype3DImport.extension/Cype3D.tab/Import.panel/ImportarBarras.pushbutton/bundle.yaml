@@ -1,0 +1,4 @@
+title: "Importar Barras\nCYPE 3D"
+tooltip: "Importa vigas (Structural Framing) e pilares (Structural Columns) a partir do JSON gerado por extract_cype3d_ifc.py."
+author: "BIM Structural Interoperability"
+context: doc-project

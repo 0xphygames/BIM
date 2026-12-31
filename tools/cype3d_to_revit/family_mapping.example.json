@@ -1,0 +1,34 @@
+{
+  "defaults": {
+    "allow_default_fallback": false,
+    "auto_duplicate_parametric_types": true,
+    "skip_existing_global_ids": true,
+    "default_beam_family_rfa": "",
+    "default_beam_family_name": "SUBSTITUIR_NOME_FAMILIA_VIGA",
+    "default_beam_base_type": "SUBSTITUIR_TIPO_BASE_VIGA",
+    "default_column_family_rfa": "",
+    "default_column_family_name": "SUBSTITUIR_NOME_FAMILIA_PILAR",
+    "default_column_base_type": "SUBSTITUIR_TIPO_BASE_PILAR",
+    "param_map": {
+      "width": "b",
+      "depth": "h",
+      "diameter": "d",
+      "web_thickness": "tw",
+      "flange_thickness": "tf"
+    }
+  },
+  "profiles": {
+    "W 250 x 38.5": {
+      "category": "BEAM",
+      "rfa_path": "C:/CAMINHO/FAMILIAS/W-Wide_Flange.rfa",
+      "family_name": "W-Wide Flange",
+      "type_name": "W250x38.5"
+    },
+    "R20x40": {
+      "category": "COLUMN",
+      "rfa_path": "C:/CAMINHO/FAMILIAS/Pilar_Retangular_Concreto.rfa",
+      "family_name": "Pilar retangular de concreto",
+      "type_name": "20 x 40"
+    }
+  }
+}
