@@ -26,3 +26,7 @@ venv/
 # OS & IDE
 .DS_Store
 Thumbs.db
+
+# Saídas locais do módulo CYPE 3D -> Revit (podem conter dados de projeto)
+*_revit_import_log.json
+cype3d_to_revit.json

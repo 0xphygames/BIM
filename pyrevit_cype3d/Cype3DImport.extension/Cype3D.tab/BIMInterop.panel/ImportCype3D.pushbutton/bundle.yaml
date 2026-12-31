@@ -1,0 +1,5 @@
+title: Importar CYPE 3D
+tooltip: "Importa barras e perfis do arquivo JSON (gerado do CYPE 3D IFC) convertendo-os em elementos nativos (.rvt / .rfa) do Autodesk Revit."
+authors:
+  - "BIM Structural Interoperability Engine"
+highlight: new

@@ -1,0 +1,30 @@
+{
+  "version": "1.0",
+  "description": "Mapeamento de Perfis CYPE 3D para Famílias Nativas (.rfa) e Tipos do Autodesk Revit",
+  "default_concrete_beam_family": "M_Concrete-Rectangular Beam",
+  "default_concrete_column_family": "M_Concrete-Rectangular Column",
+  "default_steel_beam_family": "M_W-Wide Flange-Framing",
+  "default_steel_column_family": "M_W-Wide Flange-Column",
+  "profile_mappings": {
+    "W200x22.5": {
+      "revit_family": "M_W-Wide Flange-Framing",
+      "revit_symbol": "W200X22.5",
+      "category": "StructuralFraming"
+    },
+    "W310x32.7": {
+      "revit_family": "M_W-Wide Flange-Column",
+      "revit_symbol": "W310X32.7",
+      "category": "StructuralColumns"
+    },
+    "R20x40": {
+      "revit_family": "M_Concrete-Rectangular Beam",
+      "revit_symbol": "200 x 400mm",
+      "category": "StructuralFraming"
+    },
+    "R30x30": {
+      "revit_family": "M_Concrete-Rectangular Column",
+      "revit_symbol": "300 x 300mm",
+      "category": "StructuralColumns"
+    }
+  }
+}
