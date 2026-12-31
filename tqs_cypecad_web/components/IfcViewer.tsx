@@ -18,9 +18,34 @@ interface ClassCount {
   count: number;
 }
 
-interface SelectedElement {
-  ifcClass: string;
+/** Resumo de um modelo carregado no visualizador. source: 'converter' (vindo do conversor) ou 'file'. */
+export interface ViewerLoadInfo {
+  name: string;
+  meshes: number;
+  counts: ClassCount[];
+  source: 'converter' | 'file';
+}
+
+export interface PropertyValue {
+  name: string;
+  value: string;
+}
+
+export interface PropertySetInfo {
+  name: string;
+  props: PropertyValue[];
+}
+
+/** Dados BIM de um elemento IFC clicado: atributos principais e conjuntos de propriedades (Pset_*). */
+export interface ElementDetail {
   expressId: number;
+  ifcClass: string;
+  globalId: string | null;
+  name: string | null;
+  objectType: string | null;
+  tag: string | null;
+  description: string | null;
+  psets: PropertySetInfo[];
 }
 
 interface Engine {
@@ -40,8 +65,23 @@ interface Engine {
  * Visualizador IFC dentro do layout do sistema. A leitura do IFC é feita só no navegador
  * (web-ifc, WASM servido de /wasm). Mostra o modelo do conversor (initialModel) ou um arquivo escolhido.
  */
-export function IfcViewer({ initialModel }: { initialModel: LoadedModel | null }) {
+export function IfcViewer({
+  initialModel,
+  onLoaded,
+  onSelect,
+}: {
+  initialModel: LoadedModel | null;
+  onLoaded?: (info: ViewerLoadInfo) => void;
+  onSelect?: (detail: ElementDetail | null) => void;
+}) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const onSelectRef = useRef(onSelect);
+  const detailsRef = useRef<Map<number, ElementDetail>>(new Map());
+  const onLoadedRef = useRef(onLoaded);
+  useEffect(() => {
+    onLoadedRef.current = onLoaded;
+    onSelectRef.current = onSelect;
+  }, [onLoaded, onSelect]);
   const engineRef = useRef<Engine | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<string>(
@@ -49,13 +89,13 @@ export function IfcViewer({ initialModel }: { initialModel: LoadedModel | null }
   );
   const [busy, setBusy] = useState(false);
   const [counts, setCounts] = useState<ClassCount[]>([]);
-  const [selected, setSelected] = useState<SelectedElement | null>(null);
+  const [selected, setSelected] = useState<ElementDetail | null>(null);
   const [showWire, setShowWire] = useState(false);
   const [showEdges, setShowEdges] = useState(true);
   const [showPanel, setShowPanel] = useState(true);
   const [loadedName, setLoadedName] = useState<string | null>(null);
 
-  const loadBytes = useCallback(async (name: string, data: Uint8Array) => {
+  const loadBytes = useCallback(async (name: string, data: Uint8Array, source: ViewerLoadInfo['source']) => {
     try {
       const e = await waitForEngine(engineRef);
       setBusy(true);
@@ -134,6 +174,7 @@ export function IfcViewer({ initialModel }: { initialModel: LoadedModel | null }
       });
 
       if (!box.isEmpty()) fitCamera(e, box);
+      detailsRef.current = buildDetails(ifcApi, modelID, expressIds, classById);
       ifcApi.CloseModel(modelID);
 
       setCounts(
@@ -145,6 +186,14 @@ export function IfcViewer({ initialModel }: { initialModel: LoadedModel | null }
       setStatus(
         `${name}: ${meshes} malhas, ${countMap.size} classes. Clique em um elemento para ver os dados.`
       );
+      onLoadedRef.current?.({
+        name,
+        meshes,
+        counts: [...countMap.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .map(([cls, count]) => ({ name: cls, count })),
+        source,
+      });
     } catch (err) {
       setStatus(`Erro ao ler o IFC: ${err instanceof Error ? err.message : String(err)}`);
       console.error(err);
@@ -237,13 +286,23 @@ export function IfcViewer({ initialModel }: { initialModel: LoadedModel | null }
         const hits = raycaster.intersectObjects(modelGroup.children, false);
         if (hits.length === 0) {
           setSelected(null);
+          onSelectRef.current?.(null);
           return;
         }
         const obj = hits[0].object;
-        setSelected({
+        const id = (obj.userData.expressID as number) ?? -1;
+        const detail: ElementDetail = detailsRef.current.get(id) ?? {
+          expressId: id,
           ifcClass: (obj.userData.ifcClass as string) ?? '?',
-          expressId: (obj.userData.expressID as number) ?? -1,
-        });
+          globalId: null,
+          name: null,
+          objectType: null,
+          tag: null,
+          description: null,
+          psets: [],
+        };
+        setSelected(detail);
+        onSelectRef.current?.(detail);
       };
       renderer.domElement.addEventListener('click', onClick);
     })();
@@ -268,7 +327,9 @@ export function IfcViewer({ initialModel }: { initialModel: LoadedModel | null }
     if (!initialModel) return;
     const { fileName, content } = initialModel;
     // Sincroniza com o motor 3D (sistema externo): a carga roda fora do corpo síncrono do efeito.
-    void Promise.resolve().then(() => loadBytes(fileName, new TextEncoder().encode(content)));
+    void Promise.resolve().then(() =>
+      loadBytes(fileName, new TextEncoder().encode(content), 'converter')
+    );
   }, [initialModel, loadBytes]);
 
   // Controles de exibição aplicados ao modelo atual.
@@ -286,7 +347,7 @@ export function IfcViewer({ initialModel }: { initialModel: LoadedModel | null }
 
   const onPickFile = async (file: File) => {
     const data = new Uint8Array(await file.arrayBuffer());
-    await loadBytes(file.name, data);
+    await loadBytes(file.name, data, 'file');
   };
 
   return (
@@ -348,7 +409,8 @@ export function IfcViewer({ initialModel }: { initialModel: LoadedModel | null }
 
         {selected && (
           <div className="absolute bottom-3 left-3 rounded-md bg-slate-900/80 text-slate-100 px-3 py-2 text-xs shadow-lg">
-            <span className="font-medium">{selected.ifcClass}</span> · expressID {selected.expressId}
+            <span className="font-medium">{selected.ifcClass}</span>
+            {selected.name ? ` · ${selected.name}` : ''} · expressID {selected.expressId}
           </div>
         )}
 
@@ -361,6 +423,86 @@ export function IfcViewer({ initialModel }: { initialModel: LoadedModel | null }
       </div>
     </div>
   );
+}
+
+// ---- Propriedades BIM ----------------------------------------------------------------------
+// Lê as linhas cruas (GetRawLineData): argumentos posicionais {type, value}; referências têm type 5.
+// Índices IFC (IFC2X3 e IFC4): IfcRoot GlobalId=0, Name=2, Description=3; IfcObject ObjectType=4;
+// IfcElement Tag=7 (IFC4 e IFC2X3). IfcRelDefinesByProperties: RelatedObjects=4, RelatingPropertyDefinition=5.
+// IfcPropertySet: Name=2, HasProperties=4. IfcPropertySingleValue: Name=0, NominalValue=2.
+const IFC_REF = 5;
+
+function argValue(arg: unknown): unknown {
+  if (arg && typeof arg === 'object' && 'value' in (arg as object)) return (arg as { value: unknown }).value;
+  return arg;
+}
+
+function argText(arg: unknown): string | null {
+  const v = argValue(arg);
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'string') return v.trim() === '' ? null : v;
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  return null;
+}
+
+function refId(arg: unknown): number | null {
+  if (arg && typeof arg === 'object' && (arg as { type?: number }).type === IFC_REF) {
+    return (arg as { value: number }).value;
+  }
+  return null;
+}
+
+function refList(arg: unknown): number[] {
+  if (!Array.isArray(arg)) return [];
+  return arg.map(refId).filter((x): x is number => x !== null);
+}
+
+function buildDetails(
+  ifcApi: IfcApiType,
+  modelID: number,
+  expressIds: Set<number>,
+  classById: Map<number, string>
+): Map<number, ElementDetail> {
+  const out = new Map<number, ElementDetail>();
+  for (const id of expressIds) {
+    const line = ifcApi.GetRawLineData(modelID, id);
+    const args: unknown[] = line?.arguments ?? [];
+    out.set(id, {
+      expressId: id,
+      ifcClass: classById.get(id) ?? '?',
+      globalId: argText(args[0]),
+      name: argText(args[2]),
+      description: argText(args[3]),
+      objectType: argText(args[4]),
+      tag: argText(args[7]),
+      psets: [],
+    });
+  }
+
+  // GetLineIDsWithType não retorna relações neste build; varremos as linhas e filtramos pelo tipo.
+  // Comparação por nome: GetTypeCodeFromName não bate com o código das linhas neste build.
+  const allIds = ifcApi.GetAllLines(modelID);
+  for (let r = 0; r < allIds.size(); r++) {
+    const rel = ifcApi.GetRawLineData(modelID, allIds.get(r));
+    if (!rel || ifcApi.GetNameFromTypeCode(rel.type) !== 'IfcRelDefinesByProperties') continue;
+    const relArgs: unknown[] = rel.arguments ?? [];
+    const targets = refList(relArgs[4]).filter((t) => out.has(t));
+    const defId = refId(relArgs[5]);
+    if (targets.length === 0 || defId === null) continue;
+    const pset = ifcApi.GetRawLineData(modelID, defId);
+    if (!pset || ifcApi.GetNameFromTypeCode(pset.type) !== 'IfcPropertySet') continue;
+    const psetArgs: unknown[] = pset.arguments ?? [];
+    const props: PropertyValue[] = [];
+    for (const propId of refList(psetArgs[4])) {
+      const p = ifcApi.GetRawLineData(modelID, propId);
+      if (!p || ifcApi.GetNameFromTypeCode(p.type) !== 'IfcPropertySingleValue') continue;
+      const pa: unknown[] = p.arguments ?? [];
+      props.push({ name: argText(pa[0]) ?? '?', value: argText(pa[2]) ?? '—' });
+    }
+    const info: PropertySetInfo = { name: argText(psetArgs[2]) ?? 'Pset', props };
+    for (const t of targets) out.get(t)?.psets.push(info);
+  }
+  return out;
 }
 
 function clearModel(e: Engine) {
