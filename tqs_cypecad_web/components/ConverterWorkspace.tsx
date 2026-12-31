@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import Link from 'next/link';
 import { motion } from 'motion/react';
 import {
   ArrowRight,
@@ -192,6 +193,12 @@ export function ConverterWorkspace() {
           >
             STEP Diff
           </button>
+          <Link
+            href="/visualizador"
+            className="whitespace-nowrap shrink-0 transition-colors hover:text-slate-900"
+          >
+            Visualizador IFC
+          </Link>
         </nav>
 
         <div className="shrink-0">
