@@ -1,0 +1,15 @@
+{
+  "name": "bim-structural-interoperability",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "tqs_cypecad_web"
+  ],
+  "scripts": {
+    "dev": "PATH=\"$PWD/node_modules/.bin:$PWD/tqs_cypecad_web/node_modules/.bin:$PATH\" && cd tqs_cypecad_web && next dev -p 3000",
+    "build": "PATH=\"$PWD/node_modules/.bin:$PWD/tqs_cypecad_web/node_modules/.bin:$PATH\" && cd tqs_cypecad_web && NODE_ENV=production next build",
+    "start": "PATH=\"$PWD/node_modules/.bin:$PWD/tqs_cypecad_web/node_modules/.bin:$PATH\" && cd tqs_cypecad_web && NODE_ENV=production next start -p ${PORT:-3000}",
+    "lint": "PATH=\"$PWD/node_modules/.bin:$PWD/tqs_cypecad_web/node_modules/.bin:$PATH\" && cd tqs_cypecad_web && eslint .",
+    "clean": "PATH=\"$PWD/node_modules/.bin:$PWD/tqs_cypecad_web/node_modules/.bin:$PATH\" && cd tqs_cypecad_web && next clean"
+  }
+}
