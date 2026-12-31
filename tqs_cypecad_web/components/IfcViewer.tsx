@@ -53,12 +53,15 @@ interface Engine {
   renderer: THREE_NS.WebGLRenderer;
   camera: THREE_NS.PerspectiveCamera;
   controls: { update: () => void; target: THREE_NS.Vector3; dispose: () => void };
+  scene: THREE_NS.Scene;
   modelGroup: THREE_NS.Group;
   grid: THREE_NS.GridHelper;
   ifcApi: IfcApiType;
   ready: Promise<void>;
   resizeObserver: ResizeObserver;
   animationId: number;
+  /** Caixa de realce do elemento selecionado (fica na cena, fora do modelo). */
+  highlightBox: THREE_NS.Object3D | null;
 }
 
 /**
@@ -267,12 +270,14 @@ export function IfcViewer({
         renderer,
         camera,
         controls,
+        scene,
         modelGroup,
         grid,
         ifcApi,
         ready,
         resizeObserver,
         animationId,
+        highlightBox: null,
       };
 
       const onClick = (ev: MouseEvent) => {
@@ -285,6 +290,7 @@ export function IfcViewer({
         raycaster.setFromCamera(pointer, camera);
         const hits = raycaster.intersectObjects(modelGroup.children, false);
         if (hits.length === 0) {
+          highlightElement(engineRef.current, null);
           setSelected(null);
           onSelectRef.current?.(null);
           return;
@@ -301,6 +307,7 @@ export function IfcViewer({
           description: null,
           psets: [],
         };
+        highlightElement(engineRef.current, id);
         setSelected(detail);
         onSelectRef.current?.(detail);
       };
@@ -505,7 +512,45 @@ function buildDetails(
   return out;
 }
 
+/**
+ * Realça o elemento: emissão amarela nas malhas dele e caixa envolvente. Outros elementos voltam ao normal.
+ * id = null limpa o realce.
+ */
+function highlightElement(e: Engine | null, id: number | null) {
+  if (!e) return;
+  const { THREE, modelGroup } = e;
+  if (e.highlightBox) {
+    e.scene.remove(e.highlightBox);
+    (e.highlightBox as THREE_NS.Box3Helper).geometry?.dispose();
+    e.highlightBox = null;
+  }
+  const box = new THREE.Box3();
+  let found = false;
+  modelGroup.children.forEach((child) => {
+    const mesh = child as THREE_NS.Mesh;
+    const mat = mesh.material as THREE_NS.MeshLambertMaterial | undefined;
+    const isTarget = id !== null && mesh.userData.expressID === id;
+    if (mat && mat.emissive) {
+      mat.emissive.setHex(isTarget ? 0xffb000 : 0x000000);
+      mat.emissiveIntensity = isTarget ? 0.6 : 0;
+    }
+    if (isTarget) {
+      box.expandByObject(mesh);
+      found = true;
+    }
+  });
+  if (found && !box.isEmpty()) {
+    const helper = new THREE.Box3Helper(box, new THREE.Color(0xffb000));
+    e.scene.add(helper);
+    e.highlightBox = helper;
+  }
+}
+
 function clearModel(e: Engine) {
+  if (e.highlightBox) {
+    e.scene.remove(e.highlightBox);
+    e.highlightBox = null;
+  }
   while (e.modelGroup.children.length) {
     const c = e.modelGroup.children.pop();
     c?.traverse((o) => {
